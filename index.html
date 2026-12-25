@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Table Triage is a free, open-source, offline CSV quality inspection tool.">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <meta name="color-scheme" content="light dark">
+
+  <title>Table Triage — Offline CSV Quality Tool</title>
+
+  <!--
+    Table Triage
+    SPDX-License-Identifier: MIT
+
+    Copyright (c) 2026 Table Triage contributors
+
+    Permission is hereby granted, free of charge, to any person
+    obtaining a copy of this software and associated documentation
+    files (the "Software"), to deal in the Software without
+    restriction, including without limitation the rights to use,
+    copy, modify, merge, publish, distribute, sublicense, and/or
+    sell copies of the Software, and to permit persons to whom
+    the Software is furnished to do so, subject to the following
+    conditions:
+
+    The above copyright notice and this permission notice shall
+    be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+    OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+    HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+    WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+    OTHER DEALINGS IN THE SOFTWARE.
+  -->
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f3f7;
+      --text: #182230;
+      --muted: #526071;
+      --border: #d6dde5;
+      --primary: #145c52;
+      --primary-hover: #10483f;
+      --primary-text: #ffffff;
+      --warning: #854d0e;
+      --warning-bg: #fff7df;
+      --danger: #a32121;
+      --danger-bg: #fff0f0;
+      --success: #166534;
+      --success-bg: #edf9ef;
+      --focus: #2563eb;
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #11151b;
+        --surface: #1b222b;
+        --surface-alt: #242d38;
+        --text: #edf2f7;
+        --muted: #b0bdcc;
+        --border: #3b4654;
+        --primary: #8ce0c8;
+        --primary-hover: #b0efdd;
+        --primary-text: #102e27;
+        --warning: #fcd58a;
+        --warning-bg: #382b15;
+        --danger: #ffaaaa;
+        --danger-bg: #3b2024;
+        --success: #a3e6b4;
+        --success-bg: #193427;
+        --focus: #93c5fd;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    main,
+    .header-inner,
+    footer {
+      width: min(1120px, calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 6px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      letter-spacing: -0.045em;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    main {
+      padding-block: 28px;
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .small {
+      font-size: 0.875rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: clamp(16px, 3vw, 26px);
+      margin-bottom: 20px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    input[type="file"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      padding: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    input[type="file"]::file-selector-button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      accent-color: var(--primary);
+    }
+
+    .message {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .message.error {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .message.success {
+      color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .message.warning {
+      color: var(--warning);
+      background: var(--warning-bg);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-block: 18px;
+    }
+
+    .metric {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .metric dt {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .metric dd {
+      margin: 4px 0 0;
+      font-size: 1.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .metric.has-issues dd {
+      color: var(--warning);
+    }
+
+    .file-name {
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .table-scroll {
+      overflow: auto;
+      max-height: 480px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.875rem;
+    }
+
+    caption {
+      text-align: left;
+      padding: 12px;
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      min-width: 85px;
+      max-width: 340px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    tbody tr:last-child td,
+    tbody tr:last-child th {
+      border-bottom: none;
+    }
+
+    tbody th {
+      background: var(--surface-alt);
+      font-weight: 500;
+    }
+
+    td.missing-cell {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    td.formula-cell {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .cell-marker {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      margin-block: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid currentColor;
+    }
+
+    .swatch.missing {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .swatch.formula {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    details {
+      border-top: 1px solid var(--border);
+      padding-block: 14px;
+    }
+
+    details:first-of-type {
+      border-top: none;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    details > div {
+      margin-top: 14px;
+    }
+
+    pre {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 0.85rem;
+    }
+
+    code,
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Consolas,
+                   "Liberation Mono", monospace;
+    }
+
+    .test-list {
+      padding-left: 24px;
+      font-size: 0.875rem;
+    }
+
+    .test-list li {
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .test-pass {
+      color: var(--success);
+    }
+
+    .test-fail {
+      color: var(--danger);
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: -100px;
+      padding: 12px;
+      background: var(--surface);
+      color: var(--text);
+      z-index: 10;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    footer {
+      padding: 4px 0 32px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 520px) {
+      main,
+      .header-inner,
+      footer {
+        width: calc(100% - 24px);
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metric {
+        padding: 12px;
+      }
+
+      .metric dd {
+        font-size: 1.5rem;
+      }
+
+      .actions button {
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .panel,
+      .metric,
+      button,
+      .message,
+      .table-scroll {
+        border: 1px solid CanvasText;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content">
+    Skip to main content
+  </a>
+
+  <header>
+    <div class="header-inner">
+      <p class="eyebrow">Open source · Offline · Local processing</p>
+      <h1>Table Triage</h1>
+      <p class="muted">
+        Inspect CSV files, identify data quality problems, and
+        discover potential spreadsheet formula risks.
+      </p>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <noscript>
+      <div class="message error">
+        JavaScript is required to inspect CSV files.
+        Enable JavaScript in your browser and reopen this page.
+        No internet connection is required.
+      </div>
+    </noscript>
+
+    <section class="panel" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">1. Load a CSV file</h2>
+
+      <p class="muted">
+        Your file is processed entirely in this browser.
+        Nothing is uploaded, transmitted, or automatically saved.
+      </p>
+
+      <label for="csv-file">Choose a local CSV file</label>
+
+      <input
+        type="file"
+        id="csv-file"
+        accept=".csv,text/csv,text/plain"
+        aria-describedby="file-help"
+      >
+
+      <p id="file-help" class="small muted">
+        UTF-8 encoded, comma-separated files up to 10 MiB.
+        Supports quoted commas, escaped double quotes,
+        quoted newlines, LF, CRLF, and CR line endings.
+      </p>
+
+      <label class="option" for="has-header">
+        <input type="checkbox" id="has-header" checked>
+        First record contains column headers
+      </label>
+
+      <div class="actions">
+        <button type="button" id="analyze-button"
+                class="primary" disabled>
+          Analyze CSV
+        </button>
+
+        <button type="button" id="sample-button">
+          Load sample CSV
+        </button>
+
+        <button type="button" id="clear-button">
+          Clear data
+        </button>
+      </div>
+
+      <details style="margin-top: 18px;">
+        <summary>View sample CSV</summary>
+        <div>
+          <pre id="sample-source"></pre>
+          <p class="small muted">
+            The sample intentionally includes missing values,
+            duplicate headers, inconsistent record widths,
+            quoted fields, and formula-like values.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <div id="status"
+         class="message"
+         role="status"
+         aria-live="polite"
+         aria-atomic="true"
+         hidden></div>
+
+    <div id="error"
+         class="message error"
+         role="alert"
+         aria-atomic="true"
+         hidden></div>
+
+    <section id="results"
+             aria-labelledby="results-heading"
+             hidden>
+
+      <div class="panel">
+        <h2 id="results-heading" tabindex="-1">
+          2. Quality overview
+        </h2>
+
+        <p id="source-name" class="file-name"></p>
+        <p id="analysis-description" class="small muted"></p>
+
+        <dl class="metrics" id="metrics"></dl>
+
+        <div id="quality-summary" class="message"></div>
+
+        <details>
+          <summary>How these metrics are calculated</summary>
+          <div class="small muted">
+            <ul>
+              <li>
+                Data rows exclude the first record when header
+                mode is enabled.
+              </li>
+              <li>
+                Expected columns are determined by the first
+                parsed record.
+              </li>
+              <li>
+                Missing cells include empty or whitespace-only
+                values and absent fields in shorter records.
+                Empty extra fields in longer records are also counted.
+                Header cells are excluded from this metric.
+              </li>
+              <li>
+                Duplicate headers are compared after trimming
+                whitespace and converting to lowercase.
+                The count represents repeated header occurrences
+                beyond the first.
+              </li>
+              <li>
+                Inconsistent rows contain more or fewer fields
+                than the expected column count.
+              </li>
+              <li>
+                Formula risks include fields beginning with
+                =, +, -, or @, including after leading whitespace.
+                Headers are checked too.
+              </li>
+              <li>
+                Blank records are retained. A final record
+                separator does not create an extra record.
+              </li>
+            </ul>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>3. Detected issues</h2>
+
+        <p class="small muted">
+          Record numbers are one-based and include the header,
+          when present. Physical line numbers identify where
+          each CSV record begins in the original file.
+        </p>
+
+        <details open>
+          <summary id="header-issues-summary">
+            Header issues
+          </summary>
+          <div id="header-issues"></div>
+        </details>
+
+        <details open>
+          <summary id="width-issues-summary">
+            Inconsistent row widths
+          </summary>
+          <div id="width-issues"></div>
+        </details>
+
+        <details>
+          <summary id="missing-issues-summary">
+            Missing cells
+          </summary>
+          <div id="missing-issues"></div>
+        </details>
+
+        <details open>
+          <summary id="formula-issues-summary">
+            Spreadsheet formula risks
+          </summary>
+
+          <div class="message warning small">
+            Spreadsheet applications may interpret certain CSV
+            values as formulas. Table Triage never evaluates
+            these values. Negative numbers and other legitimate
+            values may also be flagged. Review flagged cells
+            before importing the file into a spreadsheet.
+          </div>
+
+          <div id="formula-issues"></div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h2>4. Data preview</h2>
+
+        <p id="preview-description" class="small muted"></p>
+
+        <div class="legend" aria-label="Preview legend">
+          <span class="legend-item">
+            <span class="swatch missing" aria-hidden="true"></span>
+            Missing value
+          </span>
+
+          <span class="legend-item">
+            <span class="swatch formula" aria-hidden="true"></span>
+            Formula risk
+          </span>
+        </div>
+
+        <div id="preview"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="tests-heading">
+      <h2 id="tests-heading">Built-in self-tests</h2>
+
+      <p class="muted small">
+        Verify the CSV parser, quality checks, and safe text
+        rendering using synthetic test cases.
+        These tests do not access your files.
+      </p>
+
+      <button type="button" id="test-button">
+        Run self-tests
+      </button>
+
+      <div id="test-status"
+           role="status"
+           aria-live="polite"
+           aria-atomic="true"
+           style="margin-top: 14px;"></div>
+
+      <ol id="test-results" class="test-list" hidden></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Privacy and limitations</h2>
+
+      <ul class="small muted">
+        <li>No external libraries, fonts, analytics, or network requests.</li>
+        <li>No cookies, localStorage, sessionStorage, or IndexedDB.</li>
+        <li>CSV content is rendered as plain text, never executable HTML.</li>
+        <li>File contents remain in application memory until cleared or the page is closed.</li>
+        <li>Only comma-separated UTF-8 CSV is supported.</li>
+        <li>Malformed quoting produces an error instead of silently repairing data.</li>
+        <li>Large files may temporarily slow down the browser.</li>
+        <li>Issue totals cover all accepted records; displayed details and previews are limited.</li>
+        <li>Formula detection is a conservative warning, not a guarantee of spreadsheet safety.</li>
+        <li>The original CSV file is never modified.</li>
+      </ul>
+
+      <p class="small muted">
+        Clearing data removes application-held references and
+        displayed results. It does not guarantee forensic erasure
+        from browser or operating-system memory.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Table Triage · Version 1.0.0 · MIT License
+    </p>
+
+    <p>
+      Save this document as <code>index.html</code> and open it
+      in a modern browser. Run the built-in self-tests to verify
+      its behavior in your environment.
+    </p>
+  </footer>
+
+  <script>
+    "use strict";
+
+    (() => {
+      /*
+       * Resource limits protect against excessively large
+       * in-memory datasets and DOM rendering workloads.
+       */
+      const LIMITS = Object.freeze({
+        fileBytes: 10 * 1024 * 1024,
+        records: 100000,
+        columns: 2000,
+        cells: 1000000,
+        issueDetails: 200,
+        previewRows: 100,
+        previewColumns: 50,
+        displayCharacters: 1000
+      });
+
+      const SAMPLE_CSV = [
+        "Name,Email,Amount,Notes,Email",
+        'Alice,alice@example.test,120,"Hello, world",',
+        'Bob,,45,"He said ""hello""",bob@example.test',
+        'Cara,cara@example.test,-25,"First line\nSecond line",',
+        'Dan,dan@example.test,=1+1,"Formula-like value",',
+        "Eve,eve@example.test",
+        "Frank,frank@example.test,+100,Extra field,,unexpected",
+        "Grace,grace@example.test,80,@example,",
+        "Henry,henry@example.test,90,   ,"
+      ].join("\r\n");
+
+      const $ = (id) => document.getElementById(id);
+
+      const elements = {
+        file: $("csv-file"),
+        header: $("has-header"),
+        analyze: $("analyze-button"),
+        sample: $("sample-button"),
+        clear: $("clear-button"),
+        status: $("status"),
+        error: $("error"),
+        results: $("results"),
+        metrics: $("metrics"),
+        sourceName: $("source-name"),
+        description: $("analysis-description"),
+        qualitySummary: $("quality-summary"),
+        preview: $("preview"),
+        previewDescription: $("preview-description"),
+        testButton: $("test-button"),
+        testStatus: $("test-status"),
+        testResults: $("test-results")
+      };
+
+      let currentRecords = null;
+      let currentSourceName = "";
+      let operationId = 0;
+      let busy = false;
+
+      /*
+       * All dynamic content is inserted using textContent.
+       * No innerHTML, document.write, eval, or Function.
+       */
+      function createElement(tag, text, className) {
+        const node = document.createElement(tag);
+
+        if (text !== undefined && text !== null) {
+          node.textContent = String(text);
+        }
+
+        if (className) {
+          node.className = className;
+        }
+
+        return node;
+      }
+
+      function formatNumber(number) {
+        return number.toLocaleString();
+      }
+
+      function displayValue(value) {
+        const text = String(value);
+
+        if (text.length <= LIMITS.displayCharacters) {
+          return text;
+        }
+
+        return text.slice(0, LIMITS.displayCharacters)
+          + "… [display truncated]";
+      }
+
+      function setStatus(message, type = "") {
+        elements.status.className =
+          "message" + (type ? " " + type : "");
+
+        elements.status.textContent = message;
+        elements.status.hidden = !message;
+      }
+
+      function setError(message) {
+        elements.error.textContent = message;
+        elements.error.hidden = !message;
+      }
+
+      function setBusy(value) {
+        busy = value;
+
+        elements.analyze.disabled =
+          busy || elements.file.files.length === 0;
+
+        elements.sample.disabled = busy;
+        elements.file.disabled = busy;
+        elements.header.disabled = busy;
+
+        // Clear remains available to invalidate pending reads.
+        elements.clear.disabled = false;
+
+        elements.results.setAttribute(
+          "aria-busy",
+          String(busy)
+        );
+      }
+
+      function clearResults() {
+        currentRecords = null;
+        currentSourceName = "";
+
+        elements.results.hidden = true;
+        elements.metrics.replaceChildren();
+        elements.preview.replaceChildren();
+
+        elements.sourceName.textContent = "";
+        elements.description.textContent = "";
+        elements.qualitySummary.textContent = "";
+        elements.previewDescription.textContent = "";
+
+        [
+          "header-issues",
+          "width-issues",
+          "missing-issues",
+          "formula-issues"
+        ].forEach((id) => $(id).replaceChildren());
+
+        [
+          "header-issues-summary",
+          "width-issues-summary",
+          "missing-issues-summary",
+          "formula-issues-summary"
+        ].forEach((id) => {
+          $(id).textContent = "";
+        });
+      }
+
+      function clearAll() {
+        operationId += 1;
+
+        clearResults();
+        elements.file.value = "";
+
+        setBusy(false);
+        setError("");
+        setStatus("Data cleared from the application.");
+      }
+
+      /*
+       * Strict CSV parser.
+       *
+       * States:
+       * START       Beginning of a field.
+       * UNQUOTED    Reading an unquoted field.
+       * QUOTED      Reading a quoted field.
+       * AFTER_QUOTE A closing quote has been encountered.
+       *
+       * Escaped double quotes are handled inside quoted fields.
+       * Quoted line endings are preserved exactly.
+       *
+       * Returns:
+       * [
+       *   { cells: ["a", "b"], line: 1 },
+       *   ...
+       * ]
+       */
+      function parseCSV(input) {
+        if (typeof input !== "string") {
+          throw new TypeError("CSV input must be text.");
+        }
+
+        // Remove a single leading UTF-8 BOM, if present.
+        const text = input.charCodeAt(0) === 0xFEFF
+          ? input.slice(1)
+          : input;
+
+        if (text.length === 0) {
+          throw new Error("The CSV file is empty.");
+        }
+
+        if (text.includes("\u0000")) {
+          throw new Error(
+            "The file contains null characters. "
+            + "Choose a valid UTF-8 text CSV file."
+          );
+        }
+
+        const START = 0;
+        const UNQUOTED = 1;
+        const QUOTED = 2;
+        const AFTER_QUOTE = 3;
+
+        let state = START;
+        let records = [];
+        let row = [];
+        let field = "";
+
+        let line = 1;
+        let column = 1;
+        let recordLine = 1;
+        let totalCells = 0;
+        let endedWithRecordSeparator = false;
+
+        function fail(message) {
+          throw new Error(
+            message
+            + " Physical line " + line
+            + ", character " + column
+            + ", record " + (records.length + 1) + "."
+          );
+        }
+
+        function pushField() {
+          if (row.length >= LIMITS.columns) {
+            fail(
+              "Column limit exceeded ("
+              + formatNumber(LIMITS.columns) + ")."
+            );
+          }
+
+          totalCells += 1;
+
+          if (totalCells > LIMITS.cells) {
+            fail(
+              "Cell limit exceeded ("
+              + formatNumber(LIMITS.cells) + ")."
+            );
+          }
+
+          row.push(field);
+          field = "";
+          state = START;
+        }
+
+        function pushRecord() {
+          pushField();
+
+          if (records.length >= LIMITS.records) {
+            fail(
+              "Record limit exceeded ("
+              + formatNumber(LIMITS.records) + ")."
+            );
+          }
+
+          records.push({
+            cells: row,
+            line: recordLine
+          });
+
+          row = [];
+          field = "";
+          state = START;
+        }
+
+        for (let i = 0; i < text.length; i += 1) {
+          const char = text[i];
+          const next = text[i + 1];
+
+          endedWithRecordSeparator = false;
+
+          /*
+           * Treat CRLF as one physical newline.
+           * Preserve its exact characters inside quoted fields.
+           */
+          if (char === "\r" || char === "\n") {
+            let newline = char;
+
+            if (char === "\r" && next === "\n") {
+              newline = "\r\n";
+              i += 1;
+            }
+
+            if (state === QUOTED) {
+              field += newline;
+            } else {
+              pushRecord();
+              endedWithRecordSeparator = true;
+              recordLine = line + 1;
+            }
+
+            line += 1;
+            column = 1;
+            continue;
+          }
+
+          if (state === QUOTED) {
+            if (char === '"') {
+              if (next === '"') {
+                field += '"';
+                i += 1;
+                column += 2;
+                continue;
+              }
+
+              state = AFTER_QUOTE;
+            } else {
+              field += char;
+            }
+
+            column += 1;
+            continue;
+          }
+
+          if (state === AFTER_QUOTE) {
+            if (char === ",") {
+              pushField();
+            } else {
+              fail(
+                "Unexpected character after a closing quote. "
+                + "A comma, newline, or end of file was expected."
+              );
+            }
+
+            column += 1;
+            continue;
+          }
+
+          if (char === ",") {
+            pushField();
+            column += 1;
+            continue;
+          }
+
+          if (char === '"') {
+            if (state !== START) {
+              fail("Unexpected quote inside an unquoted field.");
+            }
+
+            state = QUOTED;
+            column += 1;
+            continue;
+          }
+
+          field += char;
+          state = UNQUOTED;
+          column += 1;
+        }
+
+        if (state === QUOTED) {
+          fail("Unclosed quoted field at the end of the file.");
+        }
+
+        /*
+         * Preserve trailing empty fields, but do not invent
+         * an extra record after a final newline.
+         */
+        if (!endedWithRecordSeparator) {
+          pushRecord();
+        }
+
+        return records;
+      }
+
+      function isMissing(value) {
+        return value === undefined
+          || String(value).trim() === "";
+      }
+
+      /*
+       * Conservative detection:
+       * - Check =, +, -, @.
+       * - Also check after leading whitespace and BOM characters.
+       * - Do not evaluate, sanitize, or modify the source value.
+       */
+      function isFormulaRisk(value) {
+        return typeof value === "string"
+          && /^[=+\-@]/u.test(value.trimStart());
+      }
+
+      function normalizeHeader(value) {
+        return String(value).trim().toLowerCase();
+      }
+
+      /*
+       * Keep complete counts while bounding the number of
+       * individual issue details retained for display.
+       */
+      function createIssueCollection() {
+        return {
+          count: 0,
+          details: []
+        };
+      }
+
+      function addIssue(collection, detail) {
+        collection.count += 1;
+
+        if (collection.details.length < LIMITS.issueDetails) {
+          collection.details.push(detail);
+        }
+      }
+
+      function inspectCSV(records, hasHeader = true) {
+        if (!Array.isArray(records) || records.length === 0) {
+          throw new Error("There are no CSV records to inspect.");
+        }
+
+        const expectedColumns = records[0].cells.length;
+        const dataStart = hasHeader ? 1 : 0;
+
+        const result = {
+          totalRecords: records.length,
+          dataRows: records.length - dataStart,
+          expectedColumns,
+          maxColumns: expectedColumns,
+          actualDataCells: 0,
+          missing: createIssueCollection(),
+          duplicateHeaders: createIssueCollection(),
+          emptyHeaders: createIssueCollection(),
+          inconsistent: createIssueCollection(),
+          formulas: createIssueCollection(),
+          hasHeader
+        };
+
+        if (hasHeader) {
+          const seen = new Map();
+
+          records[0].cells.forEach((value, index) => {
+            const normalized = normalizeHeader(value);
+
+            if (normalized === "") {
+              addIssue(result.emptyHeaders, {
+                column: index + 1
+              });
+            }
+
+            if (seen.has(normalized)) {
+              addIssue(result.duplicateHeaders, {
+                value,
+                column: index + 1,
+                firstColumn: seen.get(normalized)
+              });
+            } else {
+              seen.set(normalized, index + 1);
+            }
+          });
+        }
+
+        records.forEach((record, recordIndex) => {
+          const cells = record.cells;
+          const recordNumber = recordIndex + 1;
+          const isHeader = hasHeader && recordIndex === 0;
+
+          result.maxColumns = Math.max(
+            result.maxColumns,
+            cells.length
+          );
+
+          /*
+           * Check every actual field, including headers
+           * and extra fields beyond the expected width.
+           */
+          cells.forEach((value, columnIndex) => {
+            if (isFormulaRisk(value)) {
+              addIssue(result.formulas, {
+                record: recordNumber,
+                line: record.line,
+                column: columnIndex + 1,
+                value,
+                isHeader
+              });
+            }
+          });
+
+          if (isHeader) {
+            return;
+          }
+
+          result.actualDataCells += cells.length;
+
+          if (cells.length !== expectedColumns) {
+            addIssue(result.inconsistent, {
+              record: recordNumber,
+              line: record.line,
+              expected: expectedColumns,
+              actual: cells.length,
+              difference: cells.length - expectedColumns
+            });
+          }
+
+          /*
+           * Check actual cells, including extra cells.
+           */
+          cells.forEach((value, columnIndex) => {
+            if (isMissing(value)) {
+              addIssue(result.missing, {
+                record: recordNumber,
+                line: record.line,
+                column: columnIndex + 1,
+                reason: value === ""
+                  ? "Empty field"
+                  : "Whitespace-only field"
+              });
+            }
+          });
+
+          /*
+           * Count absent fields without iterating over every
+           * missing position in potentially very short rows.
+           */
+          if (cells.length < expectedColumns) {
+            const absentCount = expectedColumns - cells.length;
+
+            result.missing.count += absentCount;
+
+            const remainingCapacity =
+              LIMITS.issueDetails - result.missing.details.length;
+
+            const detailsToAdd = Math.min(
+              absentCount,
+              remainingCapacity
+            );
+
+            for (let j = 0; j < detailsToAdd; j += 1) {
+              result.missing.details.push({
+                record: recordNumber,
+                line: record.line,
+                column: cells.length + j + 1,
+                reason: "Absent field"
+              });
+            }
+          }
+        });
+
+        return result;
+      }
+
+      function renderMetrics(result) {
+        const metrics = [
+          {
+            label: "Data rows",
+            value: result.dataRows
+          },
+          {
+            label: "Expected columns",
+            value: result.expectedColumns
+          },
+          {
+            label: "Maximum columns",
+            value: result.maxColumns
+          },
+          {
+            label: "Missing cells",
+            value: result.missing.count,
+            issue: true
+          },
+          {
+            label: "Duplicate headers",
+            value: result.hasHeader
+              ? result.duplicateHeaders.count
+              : "N/A",
+            issue: true
+          },
+          {
+            label: "Empty headers",
+            value: result.hasHeader
+              ? result.emptyHeaders.count
+              : "N/A",
+            issue: true
+          },
+          {
+            label: "Inconsistent rows",
+            value: result.inconsistent.count,
+            issue: true
+          },
+          {
+            label: "Formula risks",
+            value: result.formulas.count,
+            issue: true
+          }
+        ];
+
+        const fragment = document.createDocumentFragment();
+
+        metrics.forEach((metric) => {
+          const card = createElement("div", null, "metric");
+
+          if (metric.issue && Number(metric.value) > 0) {
+            card.classList.add("has-issues");
+          }
+
+          card.append(
+            createElement("dt", metric.label),
+            createElement(
+              "dd",
+              typeof metric.value === "number"
+                ? formatNumber(metric.value)
+                : metric.value
+            )
+          );
+
+          fragment.appendChild(card);
+        });
+
+        elements.metrics.replaceChildren(fragment);
+      }
+
+      /*
+       * Build accessible tables using safe DOM methods.
+       */
+      function createTable(headers, rows, captionText) {
+        const wrapper = createElement("div", null, "table-scroll");
+
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute("role", "region");
+        wrapper.setAttribute("aria-label", captionText);
+
+        const table = createElement("table");
+        const caption = createElement("caption", captionText);
+        const thead = createElement("thead");
+        const headerRow = createElement("tr");
+        const tbody = createElement("tbody");
+
+        headers.forEach((header) => {
+          const th = createElement("th", header);
+          th.scope = "col";
+          headerRow.appendChild(th);
+        });
+
+        thead.appendChild(headerRow);
+
+        rows.forEach((row) => {
+          const tr = createElement("tr");
+
+          row.forEach((value) => {
+            tr.appendChild(
+              createElement("td", displayValue(value))
+            );
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        table.append(caption, thead, tbody);
+        wrapper.appendChild(table);
+
+        return wrapper;
+      }
+
+      function renderIssueTable(
+        container,
+        collection,
+        headers,
+        mapper,
+        title
+      ) {
+        container.replaceChildren();
+
+        if (collection.count === 0) {
+          container.appendChild(
+            createElement(
+              "p",
+              "No issues detected.",
+              "small muted"
+            )
+          );
+
+          return;
+        }
+
+        const rows = collection.details.map(mapper);
+
+        container.appendChild(
+          createTable(
+            headers,
+            rows,
+            title + " — showing "
+              + formatNumber(rows.length)
+              + " of "
+              + formatNumber(collection.count)
+          )
+        );
+
+        if (collection.count > rows.length) {
+          container.appendChild(
+            createElement(
+              "p",
+              "Additional issues are included in the totals "
+                + "but are not displayed.",
+              "small muted"
+            )
+          );
+        }
+      }
+
+      function renderHeaderIssues(result) {
+        const container = $("header-issues");
+        container.replaceChildren();
+
+        if (!result.hasHeader) {
+          $("header-issues-summary").textContent =
+            "Header issues — not applicable";
+
+          container.appendChild(
+            createElement(
+              "p",
+              "Header checking is disabled.",
+              "small muted"
+            )
+          );
+
+          return;
+        }
+
+        $("header-issues-summary").textContent =
+          "Header issues — "
+          + formatNumber(result.duplicateHeaders.count)
+          + " duplicate occurrences, "
+          + formatNumber(result.emptyHeaders.count)
+          + " empty headers";
+
+        container.appendChild(
+          createElement("h3", "Duplicate headers")
+        );
+
+        const duplicates = createElement("div");
+
+        renderIssueTable(
+          duplicates,
+          result.duplicateHeaders,
+          ["Header value", "First column", "Repeated column"],
+          (issue) => [
+            issue.value.trim() === "" ? "(empty)" : issue.value,
+            issue.firstColumn,
+            issue.column
+          ],
+          "Duplicate header occurrences"
+        );
+
+        container.appendChild(duplicates);
+
+        const emptyHeading = createElement("h3", "Empty headers");
+        emptyHeading.style.marginTop = "18px";
+
+        container.appendChild(emptyHeading);
+
+        const emptyHeaders = createElement("div");
+
+        renderIssueTable(
+          emptyHeaders,
+          result.emptyHeaders,
+          ["Column", "Issue"],
+          (issue) => [
+            issue.column,
+            "Empty or whitespace-only header"
+          ],
+          "Empty headers"
+        );
+
+        container.appendChild(emptyHeaders);
+      }
+
+      function renderIssues(result) {
+        renderHeaderIssues(result);
+
+        $("width-issues-summary").textContent =
+          "Inconsistent row widths — "
+          + formatNumber(result.inconsistent.count);
+
+        renderIssueTable(
+          $("width-issues"),
+          result.inconsistent,
+          ["Record", "Line", "Expected", "Actual", "Difference"],
+          (issue) => [
+            issue.record,
+            issue.line,
+            issue.expected,
+            issue.actual,
+            issue.difference > 0
+              ? "+" + issue.difference
+              : String(issue.difference)
+          ],
+          "Records with inconsistent column counts"
+        );
+
+        $("missing-issues-summary").textContent =
+          "Missing cells — "
+          + formatNumber(result.missing.count);
+
+        renderIssueTable(
+          $("missing-issues"),
+          result.missing,
+          ["Record", "Line", "Column", "Reason"],
+          (issue) => [
+            issue.record,
+            issue.line,
+            issue.column,
+            issue.reason
+          ],
+          "Missing cell locations"
+        );
+
+        $("formula-issues-summary").textContent =
+          "Spreadsheet formula risks — "
+          + formatNumber(result.formulas.count);
+
+        renderIssueTable(
+          $("formula-issues"),
+          result.formulas,
+          ["Record", "Line", "Column", "Location", "Raw value"],
+          (issue) => [
+            issue.record,
+            issue.line,
+            issue.column,
+            issue.isHeader ? "Header" : "Data",
+            issue.value
+          ],
+          "Potential spreadsheet formula risks"
+        );
+      }
+
+      function renderPreview(records, result) {
+        elements.preview.replaceChildren();
+
+        const start = result.hasHeader ? 1 : 0;
+        const dataRecords = records.slice(
+          start,
+          start + LIMITS.previewRows
+        );
+
+        const visibleColumns = Math.min(
+          result.maxColumns,
+          LIMITS.previewColumns
+        );
+
+        elements.previewDescription.textContent =
+          "Showing "
+          + formatNumber(dataRecords.length)
+          + " of "
+          + formatNumber(result.dataRows)
+          + " data rows and "
+          + formatNumber(visibleColumns)
+          + " of "
+          + formatNumber(result.maxColumns)
+          + " observed columns. Long cell values may be "
+          + "truncated for display only.";
+
+        const wrapper = createElement(
+          "div",
+          null,
+          "table-scroll"
+        );
+
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute("role", "region");
+        wrapper.setAttribute("aria-label", "Scrollable CSV preview");
+
+        const table = createElement("table");
+        const caption = createElement("caption", "CSV data preview");
+        const thead = createElement("thead");
+        const headerRow = createElement("tr");
+
+        const rowHeader = createElement("th", "Record");
+        rowHeader.scope = "col";
+        headerRow.appendChild(rowHeader);
+
+        for (let i = 0; i < visibleColumns; i += 1) {
+          let name = "Column " + (i + 1);
+          let rawHeader;
+
+          if (result.hasHeader && i < result.expectedColumns) {
+            rawHeader = records[0].cells[i];
+
+            name = isMissing(rawHeader)
+              ? "(Empty header " + (i + 1) + ")"
+              : displayValue(rawHeader);
+          } else if (i >= result.expectedColumns) {
+            name = "Extra column " + (i + 1);
+          }
+
+          const th = createElement("th");
+          th.scope = "col";
+
+          if (isFormulaRisk(rawHeader)) {
+            th.appendChild(
+              createElement(
+                "span",
+                "Formula risk",
+                "cell-marker"
+              )
+            );
+          }
+
+          th.appendChild(createElement("span", name));
+          headerRow.appendChild(th);
+        }
+
+        thead.appendChild(headerRow);
+
+        const tbody = createElement("tbody");
+
+        dataRecords.forEach((record, index) => {
+          const tr = createElement("tr");
+
+          const recordHeader = createElement(
+            "th",
+            String(start + index + 1)
+          );
+
+          recordHeader.scope = "row";
+          tr.appendChild(recordHeader);
+
+          for (let i = 0; i < visibleColumns; i += 1) {
+            const td = createElement("td");
+            const value = record.cells[i];
+
+            if (
+              value === undefined
+              && i >= result.expectedColumns
+            ) {
+              /*
+               * An absent extra column is not a missing cell.
+               */
+              td.textContent = "—";
+              td.setAttribute(
+                "aria-label",
+                "Extra column not present in this record"
+              );
+            } else if (isMissing(value)) {
+              td.classList.add("missing-cell");
+
+              const reason = value === undefined
+                ? "Absent"
+                : value === ""
+                  ? "Empty"
+                  : "Whitespace only";
+
+              td.appendChild(
+                createElement("span", reason, "cell-marker")
+              );
+            } else if (isFormulaRisk(value)) {
+              td.classList.add("formula-cell");
+
+              td.append(
+                createElement(
+                  "span",
+                  "Formula risk",
+                  "cell-marker"
+                ),
+                createElement("span", displayValue(value))
+              );
+            } else {
+              td.textContent = displayValue(value);
+            }
+
+            tr.appendChild(td);
+          }
+
+          tbody.appendChild(tr);
+        });
+
+        if (dataRecords.length === 0) {
+          const tr = createElement("tr");
+          const td = createElement(
+            "td",
+            "The CSV contains a header but no data rows."
+          );
+
+          td.colSpan = visibleColumns + 1;
+
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        }
+
+        table.append(caption, thead, tbody);
+        wrapper.appendChild(table);
+
+        elements.preview.appendChild(wrapper);
+      }
+
+      function renderAnalysis(records, sourceName) {
+        const result = inspectCSV(
+          records,
+          elements.header.checked
+        );
+
+        elements.sourceName.textContent =
+          "Source: " + displayValue(sourceName);
+
+        elements.description.textContent =
+          formatNumber(result.totalRecords)
+          + " total CSV records · "
+          + formatNumber(result.actualDataCells)
+          + " actual data cells · "
+          + (result.hasHeader
+            ? "Header mode enabled"
+            : "Header mode disabled");
+
+        renderMetrics(result);
+        renderIssues(result);
+        renderPreview(records, result);
+
+        const hasIssues =
+          result.missing.count > 0
+          || result.duplicateHeaders.count > 0
+          || result.emptyHeaders.count > 0
+          || result.inconsistent.count > 0
+          || result.formulas.count > 0;
+
+        if (hasIssues) {
+          elements.qualitySummary.className = "message warning";
+
+          elements.qualitySummary.textContent =
+            "Review recommended. One or more data quality "
+            + "issues or potential formula risks were detected.";
+        } else if (result.dataRows === 0) {
+          elements.qualitySummary.className = "message warning";
+
+          elements.qualitySummary.textContent =
+            "No data rows are available to inspect.";
+        } else {
+          elements.qualitySummary.className = "message success";
+
+          elements.qualitySummary.textContent =
+            "No issues were detected by the implemented checks. "
+            + "This does not guarantee that the data is accurate "
+            + "or safe for every downstream application.";
+        }
+
+        elements.results.hidden = false;
+      }
+
+      function analyzeText(text, sourceName) {
+        const records = parseCSV(text);
+
+        renderAnalysis(records, sourceName);
+
+        currentRecords = records;
+        currentSourceName = sourceName;
+
+        setStatus(
+          "Analysis complete. "
+          + formatNumber(records.length)
+          + " CSV records inspected.",
+          "success"
+        );
+      }
+
+      async function analyzeFile() {
+        if (busy) {
+          return;
+        }
+
+        const file = elements.file.files[0];
+
+        if (!file) {
+          setError("Choose a CSV file before analyzing.");
+          return;
+        }
+
+        const thisOperation = ++operationId;
+
+        clearResults();
+        setError("");
+        setStatus("");
+
+        if (file.size === 0) {
+          setError("The selected file is empty.");
+          return;
+        }
+
+        if (file.size > LIMITS.fileBytes) {
+          setError(
+            "The selected file exceeds the 10 MiB limit. "
+            + "Split it into smaller CSV files and try again."
+          );
+          return;
+        }
+
+        setBusy(true);
+        setStatus("Reading and inspecting the local CSV file…");
+
+        try {
+          const buffer = await file.arrayBuffer();
+
+          if (thisOperation !== operationId) {
+            return;
+          }
+
+          let text;
+
+          try {
+            /*
+             * Fatal decoding prevents silently replacing
+             * invalid UTF-8 sequences with replacement characters.
+             */
+            text = new TextDecoder("utf-8", {
+              fatal: true
+            }).decode(buffer);
+          } catch {
+            throw new Error(
+              "The file is not valid UTF-8. "
+              + "Save or export it as UTF-8 CSV and try again."
+            );
+          }
+
+          analyzeText(text, file.name);
+        } catch (error) {
+          if (thisOperation !== operationId) {
+            return;
+          }
+
+          clearResults();
+          setStatus("");
+
+          setError(
+            error instanceof Error
+              ? error.message
+              : "The file could not be read or analyzed."
+          );
+        } finally {
+          if (thisOperation === operationId) {
+            setBusy(false);
+          }
+        }
+      }
+
+      function loadSample() {
+        if (busy) {
+          return;
+        }
+
+        operationId += 1;
+
+        clearResults();
+        setError("");
+        setStatus("");
+
+        elements.file.value = "";
+        elements.header.checked = true;
+        setBusy(false);
+
+        try {
+          analyzeText(SAMPLE_CSV, "Built-in sample.csv");
+        } catch (error) {
+          clearResults();
+
+          setError(
+            "Sample analysis failed: "
+            + (error instanceof Error
+              ? error.message
+              : String(error))
+          );
+        }
+      }
+
+      /*
+       * Self-tests
+       *
+       * Run on demand using synthetic data only.
+       * Test results reflect actual assertions executed in
+       * the user's browser.
+       */
+      function assert(condition, message = "Assertion failed.") {
+        if (!condition) {
+          throw new Error(message);
+        }
+      }
+
+      function assertEqual(actual, expected) {
+        const actualJSON = JSON.stringify(actual);
+        const expectedJSON = JSON.stringify(expected);
+
+        if (actualJSON !== expectedJSON) {
+          throw new Error(
+            "Expected " + expectedJSON
+            + ", received " + actualJSON + "."
+          );
+        }
+      }
+
+      function assertThrows(callback, expectedMessage) {
+        let caught = false;
+
+        try {
+          callback();
+        } catch (error) {
+          caught = true;
+
+          assert(
+            error instanceof Error,
+            "Expected an Error object."
+          );
+
+          assert(
+            error.message.includes(expectedMessage),
+            "Unexpected error message: " + error.message
+          );
+        }
+
+        assert(caught, "Expected an exception.");
+      }
+
+      function cellsOnly(text) {
+        return parseCSV(text).map((record) => record.cells);
+      }
+
+      const TESTS = [
+        [
+          "Basic comma-separated records",
+          () => {
+            assertEqual(
+              cellsOnly("a,b\n1,2"),
+              [["a", "b"], ["1", "2"]]
+            );
+          }
+        ],
+        [
+          "Quoted commas",
+          () => {
+            assertEqual(
+              cellsOnly('a,"b,c",d'),
+              [["a", "b,c", "d"]]
+            );
+          }
+        ],
+        [
+          "Escaped double quotes",
+          () => {
+            assertEqual(
+              cellsOnly('"He said ""hello"""'),
+              [['He said "hello"']]
+            );
+          }
+        ],
+        [
+          "Quoted LF newlines",
+          () => {
+            assertEqual(
+              cellsOnly('a,b\n1,"first\nsecond"'),
+              [["a", "b"], ["1", "first\nsecond"]]
+            );
+          }
+        ],
+        [
+          "Quoted CRLF newlines are preserved",
+          () => {
+            assertEqual(
+              cellsOnly('"first\r\nsecond",x'),
+              [["first\r\nsecond", "x"]]
+            );
+          }
+        ],
+        [
+          "Quoted CR newlines are preserved",
+          () => {
+            assertEqual(
+              cellsOnly('"first\rsecond",x'),
+              [["first\rsecond", "x"]]
+            );
+          }
+        ],
+        [
+          "CRLF record separators",
+          () => {
+            assertEqual(
+              cellsOnly("a,b\r\n1,2\r\n"),
+              [["a", "b"], ["1", "2"]]
+            );
+          }
+        ],
+        [
+          "CR record separators",
+          () => {
+            assertEqual(
+              cellsOnly("a,b\r1,2\r"),
+              [["a", "b"], ["1", "2"]]
+            );
+          }
+        ],
+        [
+          "Mixed record separators",
+          () => {
+            assertEqual(
+              cellsOnly("a\r\nb\nc\rd"),
+              [["a"], ["b"], ["c"], ["d"]]
+            );
+          }
+        ],
+        [
+          "UTF-8 BOM removal",
+          () => {
+            assertEqual(
+              cellsOnly("\uFEFFa,b"),
+              [["a", "b"]]
+            );
+          }
+        ],
+        [
+          "Unicode text",
+          () => {
+            assertEqual(
+              cellsOnly("नाम,値\nभारत,こんにちは"),
+              [["नाम", "値"], ["भारत", "こんにちは"]]
+            );
+          }
+        ],
+        [
+          "Leading and trailing empty fields",
+          () => {
+            assertEqual(
+              cellsOnly(",a,,"),
+              [["", "a", "", ""]]
+            );
+          }
+        ],
+        [
+          "Quoted empty fields",
+          () => {
+            assertEqual(
+              cellsOnly('"",""'),
+              [["", ""]]
+            );
+          }
+        ],
+        [
+          "Escaped quote as entire field",
+          () => {
+            assertEqual(
+              cellsOnly('""""'),
+              [['"']]
+            );
+          }
+        ],
+        [
+          "Whitespace in unquoted fields is preserved",
+          () => {
+            assertEqual(
+              cellsOnly(" a , b "),
+              [[" a ", " b "]]
+            );
+          }
+        ],
+        [
+          "Blank records are retained",
+          () => {
+            assertEqual(
+              cellsOnly("a\n\nb\n"),
+              [["a"], [""], ["b"]]
+            );
+          }
+        ],
+        [
+          "Single blank record",
+          () => {
+            assertEqual(
+              cellsOnly("\n"),
+              [[""]]
+            );
+          }
+        ],
+        [
+          "Final newline does not create an extra record",
+          () => {
+            assertEqual(
+              cellsOnly("a,b\n"),
+              [["a", "b"]]
+            );
+          }
+        ],
+        [
+          "Trailing comma before final newline",
+          () => {
+            assertEqual(
+              cellsOnly("a,b,\n"),
+              [["a", "b", ""]]
+            );
+          }
+        ],
+        [
+          "Physical line tracking across quoted newlines",
+          () => {
+            const records = parseCSV(
+              'a,b\r\n1,"x\r\ny"\r\n2,z'
+            );
+
+            assertEqual(
+              records.map((record) => record.line),
+              [1, 2, 4]
+            );
+          }
+        ],
+        [
+          "Empty file produces an error",
+          () => {
+            assertThrows(
+              () => parseCSV(""),
+              "empty"
+            );
+          }
+        ],
+        [
+          "BOM-only file produces an error",
+          () => {
+            assertThrows(
+              () => parseCSV("\uFEFF"),
+              "empty"
+            );
+          }
+        ],
+        [
+          "Unclosed quoted field produces an error",
+          () => {
+            assertThrows(
+              () => parseCSV('a,"broken'),
+              "Unclosed quoted field"
+            );
+          }
+        ],
+        [
+          "Unexpected unquoted quote produces an error",
+          () => {
+            assertThrows(
+              () => parseCSV('a,b"c'),
+              "Unexpected quote"
+            );
+          }
+        ],
+        [
+          "Unexpected character after closing quote",
+          () => {
+            assertThrows(
+              () => parseCSV('"a"x,b'),
+              "Unexpected character"
+            );
+          }
+        ],
+        [
+          "Strict rejection of whitespace after closing quote",
+          () => {
+            assertThrows(
+              () => parseCSV('"a" ,b'),
+              "Unexpected character"
+            );
+          }
+        ],
+        [
+          "Null characters produce an error",
+          () => {
+            assertThrows(
+              () => parseCSV("a,\u0000"),
+              "null characters"
+            );
+          }
+        ],
+        [
+          "Invalid UTF-8 is rejected",
+          () => {
+            let rejected = false;
+
+            try {
+              new TextDecoder("utf-8", {
+                fatal: true
+              }).decode(new Uint8Array([0xC3, 0x28]));
+            } catch {
+              rejected = true;
+            }
+
+            assert(rejected);
+          }
+        ],
+        [
+          "Column resource limit is enforced",
+          () => {
+            assertThrows(
+              () => parseCSV(",".repeat(LIMITS.columns)),
+              "Column limit exceeded"
+            );
+          }
+        ],
+        [
+          "Row and column counts with headers",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b\n1,2\n3,4"),
+              true
+            );
+
+            assertEqual(result.totalRecords, 3);
+            assertEqual(result.dataRows, 2);
+            assertEqual(result.expectedColumns, 2);
+            assertEqual(result.actualDataCells, 4);
+          }
+        ],
+        [
+          "Row counts without headers",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b\n1,2"),
+              false
+            );
+
+            assertEqual(result.dataRows, 2);
+            assertEqual(result.actualDataCells, 4);
+          }
+        ],
+        [
+          "Header-only file",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b,c"),
+              true
+            );
+
+            assertEqual(result.dataRows, 0);
+            assertEqual(result.expectedColumns, 3);
+            assertEqual(result.missing.count, 0);
+          }
+        ],
+        [
+          "Missing empty, whitespace-only, and absent fields",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b,c\n1,, \n2"),
+              true
+            );
+
+            assertEqual(result.missing.count, 4);
+
+            assertEqual(
+              result.missing.details.map((issue) => issue.reason),
+              [
+                "Empty field",
+                "Whitespace-only field",
+                "Absent field",
+                "Absent field"
+              ]
+            );
+          }
+        ],
+        [
+          "Empty extra fields are counted",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b\n1,2,"),
+              true
+            );
+
+            assertEqual(result.missing.count, 1);
+            assertEqual(result.inconsistent.count, 1);
+          }
+        ],
+        [
+          "Zero and false are not missing",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b\n0,false"),
+              true
+            );
+
+            assertEqual(result.missing.count, 0);
+          }
+        ],
+        [
+          "Case-insensitive and trimmed duplicate headers",
+          () => {
+            const result = inspectCSV(
+              parseCSV("Name, name ,NAME,Email"),
+              true
+            );
+
+            assertEqual(result.duplicateHeaders.count, 2);
+            assertEqual(
+              result.duplicateHeaders.details[0].firstColumn,
+              1
+            );
+          }
+        ],
+        [
+          "Empty and duplicate empty headers",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,, "),
+              true
+            );
+
+            assertEqual(result.emptyHeaders.count, 2);
+            assertEqual(result.duplicateHeaders.count, 1);
+          }
+        ],
+        [
+          "Header checks are disabled in headerless mode",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,a,"),
+              false
+            );
+
+            assertEqual(result.duplicateHeaders.count, 0);
+            assertEqual(result.emptyHeaders.count, 0);
+            assertEqual(result.missing.count, 1);
+          }
+        ],
+        [
+          "Short and long records are detected",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a,b\n1\n2,3,4"),
+              true
+            );
+
+            assertEqual(result.inconsistent.count, 2);
+            assertEqual(result.maxColumns, 3);
+
+            assertEqual(
+              result.inconsistent.details.map(
+                (issue) => issue.difference
+              ),
+              [-1, 1]
+            );
+          }
+        ],
+        [
+          "All four formula-risk prefixes",
+          () => {
+            ["=1+1", "+10", "-25", "@name"].forEach((value) => {
+              assert(isFormulaRisk(value), "Missed: " + value);
+            });
+          }
+        ],
+        [
+          "Formula risks after leading whitespace",
+          () => {
+            [
+              "  =1+1",
+              "\t+10",
+              "\n-25",
+              "\r@name",
+              "\uFEFF=1"
+            ].forEach((value) => {
+              assert(isFormulaRisk(value));
+            });
+          }
+        ],
+        [
+          "Ordinary text is not flagged",
+          () => {
+            [
+              "",
+              "hello",
+              "person@example.test",
+              "123",
+              "a=b",
+              "0"
+            ].forEach((value) => {
+              assert(!isFormulaRisk(value));
+            });
+          }
+        ],
+        [
+          "Formula-like quoted fields are detected",
+          () => {
+            const result = inspectCSV(
+              parseCSV('a,b\n"=1+1","@name"'),
+              true
+            );
+
+            assertEqual(result.formulas.count, 2);
+          }
+        ],
+        [
+          "Formula risks in headers are detected",
+          () => {
+            const result = inspectCSV(
+              parseCSV("=header,b\n1,2"),
+              true
+            );
+
+            assertEqual(result.formulas.count, 1);
+            assertEqual(
+              result.formulas.details[0].isHeader,
+              true
+            );
+          }
+        ],
+        [
+          "Formula risks in extra fields are detected",
+          () => {
+            const result = inspectCSV(
+              parseCSV("a\n1,=2"),
+              true
+            );
+
+            assertEqual(result.formulas.count, 1);
+            assertEqual(result.formulas.details[0].column, 2);
+          }
+        ],
+        [
+          "Formula inspection does not modify source values",
+          () => {
+            const records = parseCSV("a\n  =1+1");
+            const before = JSON.stringify(records);
+
+            inspectCSV(records, true);
+
+            assertEqual(JSON.stringify(records), before);
+          }
+        ],
+        [
+          "Issue detail limits preserve complete counts",
+          () => {
+            const input = "a\n"
+              + Array(LIMITS.issueDetails + 5)
+                .fill("=1")
+                .join("\n");
+
+            const result = inspectCSV(parseCSV(input), true);
+
+            assertEqual(
+              result.formulas.count,
+              LIMITS.issueDetails + 5
+            );
+
+            assertEqual(
+              result.formulas.details.length,
+              LIMITS.issueDetails
+            );
+          }
+        ],
+        [
+          "Absent-field detail limits preserve complete counts",
+          () => {
+            const header = Array(300).fill("column").join(",");
+            const result = inspectCSV(
+              parseCSV(header + "\nvalue"),
+              true
+            );
+
+            assertEqual(result.missing.count, 299);
+
+            assertEqual(
+              result.missing.details.length,
+              LIMITS.issueDetails
+            );
+          }
+        ],
+        [
+          "HTML-like content remains inert plain text",
+          () => {
+            const payload = '<img src=x onerror="alert(1)">';
+
+            const node = createElement("div", payload);
+
+            assertEqual(node.textContent, payload);
+            assertEqual(node.childElementCount, 0);
+            assertEqual(node.querySelector("img"), null);
+          }
+        ],
+        [
+          "Issue tables render HTML-like values safely",
+          () => {
+            const payload = "<svg onload=alert(1)>";
+
+            const table = createTable(
+              ["Value"],
+              [[payload]],
+              "Synthetic test"
+            );
+
+            assertEqual(
+              table.querySelector("td").textContent,
+              payload
+            );
+
+            assertEqual(table.querySelector("svg"), null);
+          }
+        ],
+        [
+          "Long display values are truncated without mutation",
+          () => {
+            const original = "x".repeat(
+              LIMITS.displayCharacters + 10
+            );
+
+            const displayed = displayValue(original);
+
+            assert(displayed.endsWith("[display truncated]"));
+
+            assertEqual(
+              original.length,
+              LIMITS.displayCharacters + 10
+            );
+          }
+        ],
+        [
+          "Built-in sample produces expected quality metrics",
+          () => {
+            const result = inspectCSV(
+              parseCSV(SAMPLE_CSV),
+              true
+            );
+
+            assertEqual(result.totalRecords, 9);
+            assertEqual(result.dataRows, 8);
+            assertEqual(result.expectedColumns, 5);
+            assertEqual(result.maxColumns, 6);
+            assertEqual(result.duplicateHeaders.count, 1);
+            assertEqual(result.emptyHeaders.count, 0);
+            assertEqual(result.inconsistent.count, 2);
+            assertEqual(result.missing.count, 11);
+            assertEqual(result.formulas.count, 4);
+          }
+        ]
+      ];
+
+      function runSelfTests() {
+        elements.testResults.replaceChildren();
+
+        let passed = 0;
+        let failed = 0;
+
+        const fragment = document.createDocumentFragment();
+
+        TESTS.forEach(([name, test]) => {
+          try {
+            test();
+            passed += 1;
+
+            fragment.appendChild(
+              createElement(
+                "li",
+                "PASS — " + name,
+                "test-pass"
+              )
+            );
+          } catch (error) {
+            failed += 1;
+
+            fragment.appendChild(
+              createElement(
+                "li",
+                "FAIL — " + name + ": "
+                  + (error instanceof Error
+                    ? error.message
+                    : String(error)),
+                "test-fail"
+              )
+            );
+          }
+        });
+
+        elements.testResults.appendChild(fragment);
+        elements.testResults.hidden = false;
+
+        elements.testStatus.className =
+          "message " + (failed === 0 ? "success" : "error");
+
+        elements.testStatus.textContent =
+          passed + " of " + TESTS.length + " tests passed. "
+          + failed + " failed.";
+
+        return {
+          passed,
+          failed,
+          total: TESTS.length
+        };
+      }
+
+      /*
+       * Event handlers
+       */
+      elements.file.addEventListener("change", () => {
+        operationId += 1;
+
+        clearResults();
+        setError("");
+        setBusy(false);
+
+        if (elements.file.files.length > 0) {
+          setStatus(
+            "File selected. Choose Analyze CSV to inspect it."
+          );
+        } else {
+          setStatus("");
+        }
+      });
+
+      elements.analyze.addEventListener(
+        "click",
+        analyzeFile
+      );
+
+      elements.sample.addEventListener(
+        "click",
+        loadSample
+      );
+
+      elements.clear.addEventListener(
+        "click",
+        clearAll
+      );
+
+      elements.header.addEventListener("change", () => {
+        if (!currentRecords || busy) {
+          return;
+        }
+
+        setError("");
+
+        try {
+          renderAnalysis(
+            currentRecords,
+            currentSourceName
+          );
+
+          setStatus(
+            "Analysis updated using the selected header setting.",
+            "success"
+          );
+        } catch (error) {
+          clearResults();
+          setStatus("");
+
+          setError(
+            error instanceof Error
+              ? error.message
+              : "The analysis could not be updated."
+          );
+        }
+      });
+
+      elements.testButton.addEventListener(
+        "click",
+        runSelfTests
+      );
+
+      /*
+       * Initialize without loading user data, running network
+       * requests, or accessing persistent storage.
+       */
+      $("sample-source").textContent = SAMPLE_CSV;
+
+      elements.testStatus.textContent =
+        TESTS.length + " self-tests available. Not yet run.";
+
+      setBusy(false);
+    })();
+  </script>
+</body>
+</html>
